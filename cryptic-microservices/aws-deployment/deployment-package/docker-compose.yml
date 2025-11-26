@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: cryptic-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - cryptic-network
+
+  auth-service:
+    build: ./services/auth-service
+    container_name: cryptic-auth-service
+    ports:
+      - "8001:8001"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+    depends_on:
+      - mongodb
+    networks:
+      - cryptic-network
+    restart: unless-stopped
+
+  file-service:
+    build: ./services/file-service
+    container_name: cryptic-file-service
+    ports:
+      - "8002:8002"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+      - ACCESS_CONTROL_SERVICE_URL=http://access-control-service:8003
+    depends_on:
+      - mongodb
+    networks:
+      - cryptic-network
+    restart: unless-stopped
+
+  access-control-service:
+    build: ./services/access-control-service
+    container_name: cryptic-access-control-service
+    ports:
+      - "8003:8003"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+      - AUTH_SERVICE_URL=http://auth-service:8001
+      - FILE_SERVICE_URL=http://file-service:8002
+    depends_on:
+      - mongodb
+      - auth-service
+      - file-service
+    networks:
+      - cryptic-network
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./services/api-gateway
+    container_name: cryptic-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:8001
+      - FILE_SERVICE_URL=http://file-service:8002
+      - ACCESS_CONTROL_SERVICE_URL=http://access-control-service:8003
+    depends_on:
+      - auth-service
+      - file-service
+      - access-control-service
+    networks:
+      - cryptic-network
+    restart: unless-stopped
+
+networks:
+  cryptic-network:
+    driver: bridge
+
+volumes:
+  mongo-data:

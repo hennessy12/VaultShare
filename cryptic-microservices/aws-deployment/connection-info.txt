@@ -1,0 +1,9 @@
+EC2 Instance Information
+========================
+Instance ID: i-02b62f93f89ebf4f5
+Public IP: 18.191.166.248
+Region: us-east-2
+Instance Type: t3.micro
+SSH Command: ssh -i cryptic-key.pem ec2-user@18.191.166.248
+API Gateway URL: http://18.191.166.248:8000
+========================

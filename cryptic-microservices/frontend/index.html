@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaultShare File Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-title">VAULTSHARE</div>
+        <nav>
+            <ul>
+                <li><a href="#" onclick="showSection('fileSection')" id="nav-files" class="active">My Files</a></li>
+                <li><a href="#" onclick="showSection('accessSection')" id="nav-access">Request Access</a></li>
+                <li><a href="#" onclick="showSection('grantSection')" id="nav-grant">Grant/Deny</a></li>
+            </ul>
+        </nav>
+    </div>
+    <div class="main-content">
+        <div class="section" id="fileSection">
+            <div class="section-header">
+                <h2>My Files</h2>
+                <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+                    <label for="ownerUserId">User:</label>
+                    <input type="text" id="ownerUserId" value="bob" style="width:120px;">
+                    <button onclick="loadFiles()">Load Files</button>
+                </div>
+            </div>
+            <ul id="fileList"></ul>
+            <div id="message-files" class="message"></div>
+        </div>
+        <div class="section" id="accessSection" style="display:none;">
+            <div class="section-header">
+                <h2>Request Access</h2>
+            </div>
+            <div class="form-group">
+                <label for="accessFileName">File name</label>
+                <input type="text" id="accessFileName" placeholder="Enter file name">
+            </div>
+            <div class="form-group">
+                <label for="fileOwnerId">File owner ID</label>
+                <input type="text" id="fileOwnerId" value="bob" placeholder="Owner's user ID">
+            </div>
+            <div class="form-group">
+                <label for="requesterId">Your user ID</label>
+                <input type="text" id="requesterId" value="charlie" placeholder="Your user ID">
+            </div>
+            <button onclick="requestAccess()">Request Access</button>
+            <div id="message-access" class="message"></div>
+        </div>
+        <div class="section" id="grantSection" style="display:none;">
+            <div class="section-header">
+                <h2>Grant/Deny Access</h2>
+                <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+                    <label for="grantOwnerId">User:</label>
+                    <input type="text" id="grantOwnerId" value="bob" style="width:120px;">
+                    <button onclick="loadRequests()">Load Requests</button>
+                </div>
+            </div>
+            <div id="requestsContainer"></div>
+            <div id="message-grant" class="message"></div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script>
+    function showSection(section) {
+        document.getElementById('fileSection').style.display = section === 'fileSection' ? 'block' : 'none';
+        document.getElementById('accessSection').style.display = section === 'accessSection' ? 'block' : 'none';
+        document.getElementById('grantSection').style.display = section === 'grantSection' ? 'block' : 'none';
+        document.getElementById('nav-files').classList.toggle('active', section === 'fileSection');
+        document.getElementById('nav-access').classList.toggle('active', section === 'accessSection');
+        document.getElementById('nav-grant').classList.toggle('active', section === 'grantSection');
+    }
+    </script>
+</body>
+</html>

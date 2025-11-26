@@ -1,0 +1,128 @@
+"""
+Client script to encrypt and upload files to Cryptic microservices
+"""
+from umbral import SecretKey, PublicKey, Signer, encrypt
+from time import gmtime
+import requests
+import os
+import sys
+
+# API Gateway URL
+API_GATEWAY = os.getenv("API_GATEWAY_URL", "http://localhost:8000")
+
+def get_or_create_keys(client_id: str):
+    """Get existing keys or create new ones via auth service"""
+    print(f"Checking keys for {client_id}...")
+    
+    # Try to get existing keys
+    response = requests.post(
+        f"{API_GATEWAY}/users/register",
+        params={"client_id": client_id}
+    )
+    
+    if response.status_code == 200:
+        print(f"Keys ready for {client_id}")
+        return response.json()
+    else:
+        print(f"Error getting keys: {response.json()}")
+        sys.exit(1)
+
+
+def encrypt_file(file_path: str, public_key_bytes: bytes):
+    """Encrypt a file line by line"""
+    public_key = PublicKey.from_bytes(public_key_bytes)
+    
+    capsules = []
+    ciphertexts = []
+    
+    try:
+        with open(file_path, 'r') as f:
+            for line in f:
+                capsule, ciphertext = encrypt(public_key, line.encode())
+                capsules.append(capsule.__bytes__().hex())
+                ciphertexts.append(ciphertext.hex())
+        
+        file_size = os.path.getsize(file_path)
+        return capsules, ciphertexts, file_size
+    
+    except FileNotFoundError:
+        print(f"Error: File '{file_path}' not found")
+        sys.exit(1)
+    except Exception as e:
+        print(f"Error encrypting file: {e}")
+        sys.exit(1)
+
+
+def upload_encrypted_file(file_name: str, client_id: str, capsules: list, ciphertexts: list, size: int):
+    """Upload encrypted file via API gateway"""
+    print(f"Uploading {file_name}...")
+    
+    response = requests.post(
+        f"{API_GATEWAY}/files/upload",
+        json={
+            "file_name": file_name,
+            "client_id": client_id,
+            "capsules": capsules,
+            "ciphertexts": ciphertexts,
+            "size": size
+        }
+    )
+    
+    if response.status_code == 200:
+        print(f"✓ {file_name} uploaded successfully!")
+        return response.json()
+    else:
+        print(f"Error uploading file: {response.json()}")
+        sys.exit(1)
+
+
+def main():
+    print("=" * 60)
+    print("Cryptic File Upload - Microservices Version")
+    print("=" * 60)
+    
+    # Get user input
+    file_path = input("\nEnter the file path to encrypt and upload: ").strip()
+    client_id = input("Enter your client ID (default: pwnd): ").strip() or "pwnd"
+    
+    # Extract filename from path
+    file_name = os.path.basename(file_path)
+    
+    print(f"\nFile: {file_name}")
+    print(f"Owner: {client_id}")
+    print()
+    
+    # Step 1: Ensure user has keys
+    keys_response = get_or_create_keys(client_id)
+    
+    # For encryption, we need to get the public key
+    # The register endpoint returns the public key as hex
+    public_key_hex = keys_response.get("public_key")
+    if not public_key_hex:
+        print("Error: Could not get public key")
+        sys.exit(1)
+    
+    public_key_bytes = bytes.fromhex(public_key_hex)
+    
+    # Step 2: Encrypt the file
+    print("Encrypting file...")
+    capsules, ciphertexts, file_size = encrypt_file(file_path, public_key_bytes)
+    print(f"✓ Encrypted {len(capsules)} lines")
+    
+    # Step 3: Upload to server
+    upload_encrypted_file(file_name, client_id, capsules, ciphertexts, file_size)
+    
+    print("\n" + "=" * 60)
+    print("Upload complete!")
+    print("=" * 60)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\n\nUpload cancelled by user")
+        sys.exit(0)
+    except Exception as e:
+        print(f"\n\nUnexpected error: {e}")
+        sys.exit(1)
